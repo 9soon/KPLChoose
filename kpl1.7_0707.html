@@ -1,0 +1,2202 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KPL · 板块监控 v1.8</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html { font-size: 12px; }
+html, body { width: 100%; height: 100%; overflow: hidden; font-family: "Microsoft YaHei", "SimHei", sans-serif; background: #0a0e1a; color: #e0e0e0; }
+
+.top-bar {
+  height: 50px; background: #111530;
+  border-bottom: 1px solid #1e2240; display: flex; align-items: center; padding: 0 14px; gap: 14px;
+}
+.top-bar .logo { color: #ff5252; font-weight: bold; font-size: 1.35em; }
+.top-bar .title { color: #ffd740; font-size: 1.25em; font-weight: bold; margin-right: 8px; }
+.top-bar .date-area { margin-left: auto; display: flex; align-items: center; gap: 4px; }
+.top-bar .date-area span { color: #8890b5; font-size: 0.9em; }
+.top-bar .font-scale-select {
+  background: #0a0e1a; color: #e0e0e0; border: 1px solid #1e2240;
+  border-radius: 3px; padding: 2px 4px; font-size: 0.85em;
+  cursor: pointer; outline: none; margin-left: 8px;
+}
+.top-bar .font-scale-select:hover { border-color: #ffd740; }
+.top-bar .font-scale-select option { background: #0a0e1a; color: #e0e0e0; }
+.top-bar .toggle-right-btn {
+  background: #0a0e1a; color: #8890b5; border: 1px solid #1e2240;
+  border-radius: 3px; padding: 2px 8px; font-size: 0.85em;
+  cursor: pointer; outline: none; margin-left: 6px; white-space: nowrap;
+  transition: color 0.2s, border-color 0.2s;
+}
+.top-bar .toggle-right-btn:hover { color: #ffd740; border-color: #ffd740; }
+.top-bar .toggle-right-btn.hidden { color: #4caf50; border-color: #4caf50; }
+
+.market-stats {
+  display: flex; align-items: center; gap: 24px;
+  margin-left: 24px;
+}
+.stat-item {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 1px; min-width: 48px;
+  background: rgba(120,130,160,0.10);
+  border-radius: 4px;
+  padding: 2px 10px 3px 10px;
+}
+.stat-item .stat-num {
+  font-size: 1.35em; font-weight: bold; line-height: 1.3;
+}
+.stat-item .stat-num.c-zt { color: #ff5252; }
+.stat-item .stat-num.c-dt { color: #4caf50; }
+.stat-item .stat-num.c-zb { color: #ff9800; }
+.stat-item .stat-label {
+  color: #8890b5; font-size: 0.85em; line-height: 1.2;
+}
+.stat-item .stat-zbrate {
+  font-size: 0.82em; color: #8890b5; margin-left: 3px;
+}
+.stat-item .stat-zbrate.highlight {
+  color: #ff1744; font-weight: bold; text-shadow: 0 0 6px rgba(255,23,68,0.5);
+}
+.market-stats .stat-val-zt { color: #ff5252; font-weight: bold; }
+.market-stats .stat-val-zb { color: #ff9800; font-weight: bold; }
+.market-stats .stat-val-dt { color: #4caf50; font-weight: bold; }
+
+.val-red { color: #ff5252; }
+.val-green { color: #4caf50; }
+.val-yellow { color: #ffd740; }
+
+.main { display: flex; height: calc(100% - 50px); }
+
+.left-panel {
+  width: 30%; min-width: 280px; max-width: 480px;
+  display: flex; flex-direction: column;
+  border-right: 1px solid #1a1e38; background: #0c1020;
+}
+.panel-title {
+  height: 28px; line-height: 28px; padding: 0 8px;
+  background: #111530; color: #ffd740; font-size: 1.1em; font-weight: bold;
+  border-bottom: 1px solid #1a1e38;
+}
+.tab-bar {
+  display: flex; height: 28px; background: #111530;
+  border-bottom: 1px solid #1a1e38;
+}
+.tab-btn {
+  flex: 1; text-align: center; line-height: 28px;
+  cursor: pointer; font-weight: bold;
+  color: #8890b5; font-size: 1.05em;
+  border-bottom: 2px solid transparent;
+  transition: color 0.2s;
+}
+.tab-btn:hover { color: #ffd740; }
+.tab-btn.active {
+  color: #ffd740;
+  border-bottom-color: #ffd740;
+}
+.board-group-row td { background: rgba(255,82,82,0.08) !important; }
+.board-group-row:hover td { background: rgba(255,82,82,0.15) !important; }
+.sector-table-wrap { flex: 1; overflow-y: auto; overflow-x: auto; padding-right: 6px; }
+
+table { width: 100%; border-collapse: collapse; }
+thead th {
+  position: sticky; top: 0; z-index: 2;
+  background: #0f1328; color: #8890b5; font-weight: bold;
+  padding: 4px 2px; text-align: left; border-bottom: 1px solid #1a1e38; cursor: pointer;
+  user-select: none; white-space: nowrap;
+}
+thead th:hover { color: #ffd740; }
+thead th .sort-arrow { font-size: 0.7em; margin-left: 2px; color: #555; }
+thead th.sort-desc .sort-arrow::after { content: '▼'; color: #ffd740; }
+thead th.sort-asc .sort-arrow::after { content: '▲'; color: #ffd740; }
+
+tbody tr { cursor: pointer; transition: background 0.15s; }
+tbody tr:hover { background: rgba(102,126,234,0.08) !important; }
+tbody tr.selected { background: rgba(102,126,234,0.15) !important; }
+tbody tr:nth-child(even) { background: rgba(15,19,40,0.5); }
+tbody tr:nth-child(odd) { background: rgba(10,14,26,0.5); }
+.sector-table { table-layout: auto; width: 100%; }
+.sector-table tbody td { padding: 4px 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+tr.rank-row-1 { background: rgba(255,82,82,0.15) !important; }
+tr.rank-row-1 td:first-child { border-left: 3px solid #ff5252; }
+tr.rank-row-1 td { color: #ff5252 !important; font-weight: bold; }
+tr.rank-row-2 { background: rgba(255,152,0,0.12) !important; }
+tr.rank-row-2 td:first-child { border-left: 3px solid #ff9800; }
+tr.rank-row-2 td { color: #ff9800 !important; font-weight: bold; }
+tr.rank-row-3 { background: rgba(255,215,64,0.10) !important; }
+tr.rank-row-3 td:first-child { border-left: 3px solid #ffd740; }
+tr.rank-row-3 td { color: #ffd740 !important; font-weight: bold; }
+
+.mid-panel { flex: 1; min-width: 200px; display: flex; flex-direction: column; overflow: hidden; border-right: 1px solid #1a1e38; }
+.stock-panel { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+.stock-panel .stock-title {
+  height: 28px; line-height: 28px; padding: 0 8px;
+  background: #111530; color: #ffd740; font-size: 1.1em; font-weight: bold;
+  border-bottom: 1px solid #1a1e38;
+}
+.stock-table-wrap { flex: 1; overflow: auto; }
+.stock-table th { font-weight: bold; padding: 3px 2px; white-space: nowrap; cursor: pointer; }
+.stock-table th:hover { color: #ffd740; }
+.stock-table td { padding: 3px 2px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stock-table tbody tr:hover { background: rgba(255,215,64,0.06) !important; }
+
+.right-panel {
+  width: 28%; min-width: 260px; max-width: 420px;
+  display: flex; flex-direction: column;
+  background: #0c1020;
+  overflow: hidden;
+}
+.right-panel .sector-table-wrap {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding-right: 6px;
+  overflow: hidden;
+}
+.dragon-table-container {
+  overflow-y: auto;
+  flex-shrink: 0;
+}
+.resize-handle {
+  height: 6px;
+  background: #1a1e38;
+  cursor: ns-resize;
+  flex-shrink: 0;
+  position: relative;
+  border-top: 1px solid #ffd740;
+  border-bottom: 1px solid #1a1e38;
+  transition: background 0.2s;
+}
+.resize-handle:hover {
+  background: #2a2e58;
+}
+.resize-handle:active {
+  background: #3a3e78;
+}
+.resize-handle::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 30px;
+  height: 2px;
+  background: #ffd740;
+  border-radius: 1px;
+  opacity: 0.6;
+}
+.resize-handle:hover::after {
+  opacity: 1;
+}
+.early-zt-container {
+  flex: 1;
+  min-height: 80px;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  padding-top: 2px;
+}
+.early-zt-container .panel-title {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: #0c1020;
+}
+.early-zt-container table {
+  min-height: 60px;
+}
+
+.dragon-table { table-layout: auto; }
+.dragon-table th { font-weight: bold; padding: 3px 2px; white-space: nowrap; }
+.dragon-table td { padding: 3px 2px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dragon-table tbody tr:hover { background: rgba(255,215,64,0.06) !important; }
+.sector-group-row td { background: rgba(255,215,64,0.06) !important; }
+.sector-group-row:hover td { background: rgba(255,215,64,0.15) !important; }
+
+.c-red { color: #ff5252; }
+.c-green { color: #4caf50; }
+.c-yellow { color: #ffd740; }
+.c-blue { color: #64b5f6; }
+.c-gray { color: #8890b5; }
+.c-white { color: #f0f0f0; }
+.c-rank1 { color: #ff5252; font-weight: bold; }
+.c-rank2 { color: #ff9800; font-weight: bold; }
+.c-rank3 { color: #ffd740; font-weight: bold; }
+
+.toast { position: fixed; top: 50px; right: 20px; background: rgba(102,126,234,0.9); color: #fff; padding: 8px 16px; border-radius: 4px; z-index: 200; opacity: 0; transition: opacity 0.3s; }
+.toast.show { opacity: 1; }
+
+.board-sector-highlight td { background: rgba(255,215,64,0.25) !important; box-shadow: inset 2px 0 0 #ffd740; }
+.dragon-sector-highlight td { background: rgba(255,215,64,0.18) !important; }
+.stock-sector-highlight td { background: rgba(255,215,64,0.15) !important; }
+#sectorSearchInput:focus { border-color: #ffd740; }
+#sectorSearchInput::placeholder { color: #555; }
+
+/* ===== 子板块弹窗 ===== */
+#sub-plate-window {
+  position: fixed;
+  width: 260px;
+  background: #061d8f;
+  border: 1px solid #1e2240;
+  border-radius: 6px;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.6);
+  padding: 8px;
+  display: none;
+  z-index: 1000;
+}
+#sub-plate-window table { width: 100%; border-collapse: collapse; }
+#sub-plate-window thead th {
+  background: #111530; color: #ffd740; font-weight: bold;
+  padding: 4px 6px; text-align: left; border-bottom: 1px solid #1e2240;
+  position: sticky; top: 0; z-index: 2;
+}
+#sub-plate-window tbody td {
+  padding: 4px 6px; border-bottom: 1px solid #1a1e38;
+  color: #e0e0e0; cursor: pointer; white-space: nowrap;
+}
+#sub-plate-window tbody tr:hover td { background: rgba(102,126,234,0.15); }
+#sub-plate-window .close-btn {
+  position: absolute;
+  top: 4px;
+  right: 8px;
+  cursor: pointer;
+  color: #8890b5;
+  font-size: 18px;
+  font-weight: bold;
+  line-height: 1;
+  padding: 1px 5px;
+  border-radius: 3px;
+  z-index: 1001;
+}
+#sub-plate-window .close-btn:hover {
+  background: rgba(255,82,82,0.2);
+  color: #ff5252;
+}
+
+/* ===== 滚动条样式 ===== */
+::-webkit-scrollbar { width: 8px; }
+::-webkit-scrollbar-track { background: #2a2a2a; }
+::-webkit-scrollbar-thumb { background: #555; border-radius: 4px; }
+* { scrollbar-width: thin; scrollbar-color: #555 #2a2a2a; }
+</style>
+<base target="_blank">
+</head>
+<body>
+
+<div class="top-bar">
+  <span class="logo">KPL</span>
+  <span class="title">板块监控</span>
+  <span id="sectorTotalBadge" style="background:rgba(255,215,64,0.15);color:#ffd740;padding:1px 6px;border-radius:3px;font-size:0.85em;display:none;"></span>
+  <div class="market-stats" id="marketStats">
+    <div class="stat-item">
+      <span class="stat-num c-zt" id="statZt">-</span>
+      <span class="stat-label">涨停</span>
+    </div>
+    <div class="stat-item">
+      <span class="stat-num c-dt" id="statDt">-</span>
+      <span class="stat-label">跌停</span>
+    </div>
+    <div class="stat-item">
+      <span class="stat-num c-zb" id="statZb">-</span>
+      <span class="stat-label">炸板<span class="stat-zbrate" id="statZbRate">-</span></span>
+    </div>
+  </div>
+  <div class="date-area">
+    <span id="proxyStatus" style="color:#ff9800;font-size:0.85em;margin-right:6px;cursor:pointer;" onclick="showProxyHelp()">检测中...</span>
+    <span id="dateLabel" style="color:#8890b5;font-size:0.9em">加载中...</span>
+    <span style="margin-left:8px;color:#667;" id="updateTime"></span>
+    <select class="font-scale-select" id="fontScaleSelect" onchange="applyFontScale(this.value)">
+      <option value="150">150%</option>
+      <option value="140">140%</option>
+      <option value="130">130%</option>
+      <option value="120">120%</option>
+      <option value="110">110%</option>
+      <option value="100">100%</option>
+      <option value="90" selected>90%</option>
+      <option value="80">80%</option>
+      <option value="70">70%</option>
+      <option value="60">60%</option>
+      <option value="50">50%</option>
+    </select>
+    <button class="toggle-right-btn" id="toggleRightBtn" onclick="toggleRightPanel()" title="隐藏/显示右侧面板">右栏隐藏</button>
+  </div>
+</div>
+
+<div class="main">
+  <div class="left-panel">
+    <div class="tab-bar">
+      <div class="tab-btn active" id="tabSector" onclick="switchTab('sector')">&#9733; 精选板块</div>
+      <div class="tab-btn" id="tabBoard" onclick="switchTab('board')">&#9876; 连板</div>
+    </div>
+    <div id="sectorSearchBar" style="padding:2px 4px;background:#111530;border-bottom:1px solid #1a1e38;display:flex;align-items:center;gap:4px;">
+      <input id="sectorSearchInput" type="text" placeholder="搜索板块名称..." style="flex:1;background:#0a0e1a;border:1px solid #1a1e38;color:#e0e0e0;padding:2px 6px;border-radius:3px;font-size:1em;outline:none;" oninput="filterSectors(this.value)">
+      <span id="sectorCountLabel" style="color:#8890b5;font-size:0.9em;white-space:nowrap;"></span>
+    </div>
+    <div class="sector-table-wrap" id="sectorView">
+      <table class="sector-table" id="sectorTable">
+        <thead><tr><th onclick="sortSectors('idx')">排名 <span class="sort-arrow"></span></th><th style="max-width:80px" onclick="sortSectors('name')">名称 <span class="sort-arrow"></span></th><th onclick="sortSectors('ztCount')">ZT <span class="sort-arrow"></span></th><th onclick="sortSectors('strength')">强度 <span class="sort-arrow"></span></th><th onclick="sortSectors('change')">涨幅% <span class="sort-arrow"></span></th><th onclick="sortSectors('mainNet')">主力净额 <span class="sort-arrow"></span></th><th onclick="sortSectors('volRatio')">量比 <span class="sort-arrow"></span></th></tr></thead>
+        <tbody id="sectorBody"></tbody>
+      </table>
+      <div id="sub-plate-window">
+        <span class="close-btn" onclick="hideSubPlateWindow()">×</span>
+        <table>
+          <thead><tr><th id="sub-plate-header">子板块名称</th><th style="text-align:right">强度</th></tr></thead>
+          <tbody id="sub-plate-body"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="sector-table-wrap" id="boardView" style="display:none;">
+      <table class="sector-table" id="boardTable">
+        <thead><tr><th>代码</th><th>名称</th><th>板块</th><th>涨幅%</th></tr></thead>
+        <tbody id="boardBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="mid-panel">
+    <div class="stock-panel">
+      <div class="stock-title" id="stockTitle">成分股（加载中...）</div>
+      <div class="stock-table-wrap">
+        <table class="stock-table" id="stockTable">
+          <thead><tr><th onclick="sortStocksBy('code')">代码 <span class="sort-arrow"></span></th><th onclick="sortStocksBy('name')">名称 <span class="sort-arrow"></span></th><th onclick="sortStocksBy('rank')">地位 <span class="sort-arrow"></span></th><th onclick="sortStocksBy('price')">现价 <span class="sort-arrow"></span></th><th onclick="sortStocksBy('change')">涨幅% <span class="sort-arrow"></span></th><th onclick="sortStocksBy('turnover')">换手% <span class="sort-arrow"></span></th><th onclick="sortStocksBy('sealAmount')">封单额 <span class="sort-arrow"></span></th><th onclick="sortStocksBy('ztTime')">涨停时间 <span class="sort-arrow"></span></th><th onclick="sortStocksBy('boardLevel')">连板 <span class="sort-arrow"></span></th><th onclick="sortStocksBy('mainNet')">主力净额 <span class="sort-arrow"></span></th><th onclick="sortStocksBy('mainBuy')">主力买 <span class="sort-arrow"></span></th><th onclick="sortStocksBy('mainSell')">主力卖 <span class="sort-arrow"></span></th><th onclick="sortStocksBy('volRatio')">量比 <span class="sort-arrow"></span></th><th onclick="sortStocksBy('volume')">成交额 <span class="sort-arrow"></span></th><th onclick="sortStocksBy('concept')">概念 <span class="sort-arrow"></span></th></tr></thead>
+          <tbody id="stockBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="right-panel">
+    <div class="sector-table-wrap" id="rightPanelWrap">
+      <div class="dragon-table-container" id="dragonContainer">
+        <div class="panel-title" style="position:sticky;top:0;z-index:3;">&#9876; 龙头集锦</div>
+        <table class="dragon-table" id="dragonTable">
+          <thead><tr><th>#</th><th>板块</th><th>代码</th><th>龙头</th><th>涨幅%</th><th>连板</th></tr></thead>
+          <tbody id="dragonBody"></tbody>
+        </table>
+      </div>
+      <div class="resize-handle" id="resizeHandle" title="拖动调整大小"></div>
+      <div class="early-zt-container" id="earlyZtContainer">
+        <div class="panel-title" style="color:#ff5252;">&#9200; 9:30前涨停 (<span id="earlyZtCount">0</span>只)</div>
+        <table class="dragon-table" id="earlyZtTable">
+          <thead><tr><th>#</th><th>代码</th><th>名称</th><th>涨幅%</th><th>封单额</th><th>连板</th></tr></thead>
+          <tbody id="earlyZtBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ==================== 东方财富 · 涨停时间抓取模块 ====================
+var EM_UT = '7eea3edcaed734bea9cbfc24409ed989';
+var EM_BASE = 'https://push2ex.eastmoney.com';
+var ztTimeCache = {};
+var ztTimeCacheDate = '';
+var ztTimeCacheReady = false;
+
+function emBuildUrl(poolType, dateStr) {
+    var d = dateStr.replace(/-/g, '');
+    var ts = Date.now();
+    var sort = poolType === 'dt' ? 'fund:asc' : 'fbt:asc';
+    var urlMap = {
+        zt: EM_BASE + '/getTopicZTPool',
+        lbcj: EM_BASE + '/getTopicLBCJPool',
+        zb: EM_BASE + '/getTopicZBPool',
+        dt: EM_BASE + '/getTopicDTPool'
+    };
+    return urlMap[poolType] + '?ut=' + EM_UT + '&dpt=wz.ztzt&Pageindex=0&Pagesize=500&sort=' + encodeURIComponent(sort) + '&date=' + d + '&_=' + ts;
+}
+
+function emParseTime(fbt) {
+    if (!fbt || typeof fbt !== 'number') return 0;
+    var s = String(Math.round(fbt)).padStart(6, '0');
+    return parseInt(s.substring(0, 2)) * 60 + parseInt(s.substring(2, 4));
+}
+
+function emParseZT(data) {
+    var list = [];
+    var pool = data && data.data && data.data.pool;
+    if (!pool) return list;
+    pool.forEach(function(item) {
+        list.push({ code: String(item.c || ''), time: emParseTime(item.fbt) });
+    });
+    return list;
+}
+
+// 通过代理请求东方财富数据（替代JSONP，走代理避免跨域和来源检测）
+function fetchEM(poolType, dateStr, callback) {
+    var directUrl = emBuildUrl(poolType, dateStr);
+    if (PROXY_AVAILABLE) {
+        // 走代理：将东方财富URL编码后传给代理
+        var proxyUrl = PROXY_BASE + '/proxy?url=' + encodeURIComponent(directUrl);
+        var xhr = new XMLHttpRequest();
+        xhr.timeout = 15000;
+        xhr.onreadystatechange = function() {
+            if (xhr.readyState === 4) {
+                if (xhr.status === 200) {
+                    try {
+                        var text = xhr.responseText;
+                        var data;
+                        // 东方财富API可能返回JSONP格式 callback({...})，需提取JSON
+                        var jsonMatch = text.match(/^\w+\(([\s\S]*)\);?$/);
+                        if (jsonMatch) {
+                            data = JSON.parse(jsonMatch[1]);
+                        } else {
+                            data = JSON.parse(text);
+                        }
+                        callback(data, null);
+                    } catch(e) {
+                        callback(null, e);
+                    }
+                } else {
+                    callback(null, new Error('HTTP ' + xhr.status));
+                }
+            }
+        };
+        xhr.onerror = function() { callback(null, new Error('network error')); };
+        xhr.ontimeout = function() { callback(null, new Error('timeout')); };
+        xhr.open('GET', proxyUrl, true);
+        xhr.send();
+    } else {
+        // 降级：使用JSONP直连
+        jsonpEM(directUrl, callback);
+    }
+}
+
+// 保留JSONP作为降级方案
+function jsonpEM(url, callback, timeout) {
+    timeout = timeout || 15000;
+    // 给URL加上cb参数用于JSONP
+    if (url.indexOf('cb=') < 0) {
+        url += '&cb=__emCallback';
+    }
+    var cbName = '__jsonp_' + Math.random().toString(36).substring(2, 10);
+    var timer = setTimeout(function() {
+        cleanup();
+        callback(null, new Error('timeout'));
+    }, timeout);
+    function cleanup() {
+        clearTimeout(timer);
+        delete window[cbName];
+        var s = document.getElementById(cbName);
+        if (s && s.parentNode) s.parentNode.removeChild(s);
+    }
+    window[cbName] = function(data) {
+        cleanup();
+        callback(data, null);
+    };
+    var finalUrl = url.replace(/cb=[^&]*/, 'cb=' + cbName);
+    var script = document.createElement('script');
+    script.id = cbName;
+    script.src = finalUrl;
+    script.onerror = function() {
+        cleanup();
+        callback(null, new Error('script load error'));
+    };
+    document.head.appendChild(script);
+}
+
+function loadZtTimeCache(dateStr, callback) {
+    if (ztTimeCacheDate === dateStr && Object.keys(ztTimeCache).length > 0) {
+        ztTimeCacheReady = true;
+        if (callback) callback();
+        return;
+    }
+    ztTimeCache = {};
+    ztTimeCacheDate = dateStr;
+    ztTimeCacheReady = false;
+    fetchEM('zt', dateStr, function(data, err) {
+        if (!err && data) {
+            var list = emParseZT(data);
+            list.forEach(function(item) {
+                if (item.code) ztTimeCache[item.code] = item.time;
+            });
+        }
+        ztTimeCacheReady = true;
+        if (callback) callback();
+    });
+}
+
+function fmtTimeMin(mins) {
+    if (!mins || mins === 0) return '-';
+    var h = Math.floor(mins / 60).toString().padStart(2, '0');
+    var m = (mins % 60).toString().padStart(2, '0');
+    return h + ':' + m;
+}
+
+function getTodayStr() {
+    var d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+// ==================== 东方财富模块结束 ====================
+
+function emCountNonST(pool) {
+    if (!pool) return 0;
+    var count = 0;
+    for (var i = 0; i < pool.length; i++) {
+        var name = String(pool[i].n || '');
+        if (name.indexOf('ST') < 0 && name.indexOf('st') < 0 && name.indexOf('*ST') < 0) {
+            count++;
+        }
+    }
+    return count;
+}
+
+function fetchMarketStats() {
+    var dateStr = getTodayStr();
+    var ztCount = null, zbCount = null, dtCount = null;
+    var pending = 3;
+
+    function done() {
+        pending--;
+        if (pending > 0) return;
+        var elZt = document.getElementById('statZt');
+        var elZb = document.getElementById('statZb');
+        var elZbRate = document.getElementById('statZbRate');
+        var elDt = document.getElementById('statDt');
+        elZt.textContent = (ztCount !== null) ? ztCount : '-';
+        elZb.textContent = (zbCount !== null) ? zbCount : '-';
+        if (ztCount !== null && zbCount !== null && (ztCount + zbCount) > 0) {
+            var rate = (zbCount / (ztCount + zbCount) * 100).toFixed(1);
+            elZbRate.textContent = rate + '%';
+            elZbRate.className = 'stat-zbrate' + (parseFloat(rate) > 25 ? ' highlight' : '');
+        } else {
+            elZbRate.textContent = '-';
+            elZbRate.className = 'stat-zbrate';
+        }
+        elDt.textContent = (dtCount !== null) ? dtCount : '-';
+    }
+
+    fetchEM('zt', dateStr, function(data, err) {
+        if (!err && data && data.data && data.data.pool) {
+            ztCount = emCountNonST(data.data.pool);
+        }
+        done();
+    });
+
+    fetchEM('zb', dateStr, function(data, err) {
+        if (!err && data && data.data && data.data.pool) {
+            zbCount = emCountNonST(data.data.pool);
+        }
+        done();
+    });
+
+    fetchEM('dt', dateStr, function(data, err) {
+        if (!err && data && data.data && data.data.pool) {
+            dtCount = emCountNonST(data.data.pool);
+        }
+        done();
+    });
+}
+
+// ==================== 配置 ====================
+// 代理模式：所有请求通过本地代理服务器转发（模拟安卓环境）
+var PROXY_BASE = "http://localhost:9527";
+var PROXY_AVAILABLE = false; // 检测代理是否可用
+var KPL_BASE_DIRECT = "https://apphwhq.kaipanhong.com/w1/api/index.php";
+var KPL_BASE = PROXY_BASE + "/kpl"; // 默认走代理
+// 连接模式: 'proxy' / 'direct' / 'unknown'
+var CONNECTION_MODE = 'unknown';
+
+function jumpToTDX(code) {
+  window.location.href = 'http://www.treeid/code_' + code;
+}
+
+var sectors = [];
+var sectorSort = { field: null, desc: true };
+var stockSort = { field: null, desc: true };
+var maxTime = '1500';
+var currentPlateId = null;
+var currentSectorIdx = 0;
+var currentSubPlateId = null;
+var currentSubPlateName = '';
+var stocksData = [];
+var dragonData = [];
+var earlyZtData = [];
+var boardStocks = [];
+var currentLeftTab = 'sector';
+var allStocksMap = {};
+var allStockRanks = {};
+var earlyZtFrozen = false;
+var EARLY_ZT_STORAGE_KEY = 'kpl_earlyZtData';
+var EARLY_ZT_DATE_KEY = 'kpl_earlyZtDate';
+
+var DISPLAY_STOCK_LIMIT = 35;
+
+function round2(v) { return Math.round(parseFloat(v) * 100) / 100; }
+function changeColor(v) { return v > 0 ? 'c-red' : v < 0 ? 'c-green' : 'c-gray'; }
+function changeText(v) { return (v > 0 ? '+' : '') + v.toFixed(2) + '%'; }
+function netColor(v) { return v > 0 ? 'c-red' : v < 0 ? 'c-green' : 'c-gray'; }
+function netText(v) { return (v > 0 ? '+' : '') + v.toFixed(2); }
+
+function fmtMoney(yuan) {
+  if (!yuan || yuan === 0) return '-';
+  var wan = yuan / 1e4;
+  if (Math.abs(wan) >= 10000) return (wan / 10000).toFixed(2) + '亿';
+  return wan.toFixed(0) + '万';
+}
+
+function showToast(msg) {
+  var t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show';
+  setTimeout(function() { t.className = 'toast'; }, 2000);
+}
+
+function safeFloat(v) {
+  if (v === '--' || v === '' || v === null || v === undefined) return 0;
+  var n = parseFloat(v);
+  return isNaN(n) ? 0 : n;
+}
+
+function safeInt(v) {
+  if (v === '--' || v === '' || v === null || v === undefined) return 0;
+  var n = parseInt(v);
+  return isNaN(n) ? 0 : n;
+}
+
+function isST(name) {
+  if (!name) return false;
+  var n = name.toUpperCase();
+  return n.indexOf('ST') >= 0 || n.indexOf('*ST') >= 0;
+}
+
+function isTradingDay() {
+  var now = new Date();
+  var day = now.getDay();
+  return day !== 0 && day !== 6;
+}
+
+function getZtThreshold(code, name) {
+  var codeStr = String(code);
+  var nameStr = String(name || '');
+  var is20cm = codeStr.startsWith('300') || codeStr.startsWith('301') || codeStr.startsWith('688') || codeStr.startsWith('689');
+  var is30cm = codeStr.startsWith('8');
+  if (is30cm) return 29.9;
+  if (is20cm) return 19.9;
+  if (isST(nameStr)) return 4.9;
+  return 9.9;
+}
+
+function isValidBoardForZt(boardStr) {
+  if (!boardStr) return false;
+  var b = String(boardStr).trim();
+  if (b === '' || b === '0') return false;
+  if (b.indexOf('昨日') >= 0) return false;
+  if (b === '打开' || b === '破板') return false;
+  if (b.indexOf('板') >= 0 || b.indexOf('连') >= 0) return true;
+  return true;
+}
+
+function isStockZt(change, code, name, rank, board) {
+  if (!code || change === undefined) return false;
+  var threshold = getZtThreshold(code, name);
+  var isUpLimit = change >= (threshold - 0.02);
+  if (!isUpLimit) return false;
+  if (rank === '破板' || rank === '炸板' || rank === '打开') return false;
+  if (!isValidBoardForZt(board)) return false;
+  return true;
+}
+
+function parseBoardString(boardStr) {
+  if (!boardStr) return { type: 'none', num: 0, sortKey: 0, display: '' };
+  var str = String(boardStr).trim();
+  if (str === '' || str === '0') return { type: 'none', num: 0, sortKey: 0, display: '' };
+  
+  if (str.indexOf('天') >= 0) {
+    return { type: 'pattern', num: 0, sortKey: 0, display: str };
+  }
+  
+  var pureNum = parseInt(str);
+  if (!isNaN(pureNum) && pureNum >= 1) {
+    var displayNum = (pureNum === 1) ? '首板' : (pureNum === 2 ? '二板' : pureNum + '板');
+    return { type: 'consecutive', num: pureNum, sortKey: pureNum, display: displayNum };
+  }
+  
+  var chnMap = { '一':1, '二':2, '三':3, '四':4, '五':5, '六':6, '七':7, '八':8, '九':9, '十':10 };
+  var match = str.match(/[一二三四五六七八九十]+/);
+  if (match) {
+    var chn = match[0];
+    var num = chnMap[chn] || 0;
+    if (num > 0) {
+      var displayNum = (num === 1) ? '首板' : (num === 2 ? '二板' : num + '板');
+      return { type: 'consecutive', num: num, sortKey: num, display: displayNum };
+    }
+  }
+  
+  var numMatch = str.match(/(\d+)/);
+  if (numMatch) {
+    var n = parseInt(numMatch[1]);
+    if (n >= 1) {
+      var displayNum = (n === 1) ? '首板' : (n === 2 ? '二板' : n + '板');
+      return { type: 'consecutive', num: n, sortKey: n, display: displayNum };
+    }
+  }
+  
+  if (str === '首板') return { type: 'consecutive', num: 1, sortKey: 1, display: '首板' };
+  if (str === '二连' || str === '二连板' || str === '二板') return { type: 'consecutive', num: 2, sortKey: 2, display: '二板' };
+  if (str === '三板' || str === '三连板') return { type: 'consecutive', num: 3, sortKey: 3, display: '三板' };
+  if (str === '四板') return { type: 'consecutive', num: 4, sortKey: 4, display: '四板' };
+  
+  return { type: 'unknown', num: 0, sortKey: 0, display: str };
+}
+
+function saveEarlyZtToStorage() {
+  try {
+    var now = new Date();
+    var dateStr = now.getFullYear() + '-' + ('0' + (now.getMonth()+1)).slice(-2) + '-' + ('0' + now.getDate()).slice(-2);
+    localStorage.setItem(EARLY_ZT_DATE_KEY, dateStr);
+    localStorage.setItem(EARLY_ZT_STORAGE_KEY, JSON.stringify(earlyZtData));
+  } catch(e) {}
+}
+
+function loadEarlyZtFromStorage() {
+  try {
+    var saved = localStorage.getItem(EARLY_ZT_STORAGE_KEY);
+    var savedDate = localStorage.getItem(EARLY_ZT_DATE_KEY);
+    if (saved && savedDate) {
+      var now = new Date();
+      var todayStr = now.getFullYear() + '-' + ('0' + (now.getMonth()+1)).slice(-2) + '-' + ('0' + now.getDate()).slice(-2);
+      if (savedDate === todayStr || !isTradingDay()) {
+        earlyZtData = JSON.parse(saved);
+        return true;
+      }
+    }
+  } catch(e) {}
+  return false;
+}
+
+function updateEarlyZtRealtime() {
+  if (earlyZtData.length === 0) return;
+  var updated = false;
+  for (var i = 0; i < earlyZtData.length; i++) {
+    var d = earlyZtData[i];
+    if (allStocksMap[d.code]) {
+      var newChange = allStocksMap[d.code].change;
+      var newSeal = allStocksMap[d.code].sealAmount;
+      if (d.change !== newChange || d.sealAmount !== newSeal) {
+        d.change = newChange;
+        d.sealAmount = newSeal;
+        updated = true;
+      }
+    }
+  }
+  if (updated) renderEarlyZt();
+}
+
+// 显示代理帮助信息
+function showProxyHelp() {
+  var msg = CONNECTION_MODE === 'proxy'
+    ? '代理已连接: ' + PROXY_BASE + '\nKPL请求通过安卓模拟代理转发'
+    : '当前: 直连模式 (开盘啦封禁PC端，无法获取数据)\n\n'
+      + '请启动安卓模拟代理服务器:\n'
+      + '  node kpl-proxy.js\n\n'
+      + '代理启动后刷新页面即可自动连接';
+  alert(msg);
+}
+
+// 检测代理服务器是否可用
+function checkProxy(callback) {
+  var xhr = new XMLHttpRequest();
+  xhr.timeout = 3000;
+  xhr.onreadystatechange = function() {
+    if (xhr.readyState === 4) {
+      if (xhr.status === 200) {
+        try {
+          var info = JSON.parse(xhr.responseText);
+          if (info && info.mode === 'android-proxy') {
+            PROXY_AVAILABLE = true;
+            CONNECTION_MODE = 'proxy';
+            KPL_BASE = PROXY_BASE + "/kpl";
+            if (callback) callback(true);
+            return;
+          }
+        } catch(e) {}
+      }
+      // 代理不可用
+      PROXY_AVAILABLE = false;
+      CONNECTION_MODE = 'direct';
+      KPL_BASE = KPL_BASE_DIRECT;
+      if (callback) callback(false);
+    }
+  };
+  xhr.onerror = function() {
+    PROXY_AVAILABLE = false;
+    CONNECTION_MODE = 'direct';
+    KPL_BASE = KPL_BASE_DIRECT;
+    if (callback) callback(false);
+  };
+  xhr.ontimeout = function() {
+    PROXY_AVAILABLE = false;
+    CONNECTION_MODE = 'direct';
+    KPL_BASE = KPL_BASE_DIRECT;
+    if (callback) callback(false);
+  };
+  xhr.open('GET', PROXY_BASE + '/status', true);
+  xhr.send();
+}
+
+function httpGet(url, callback) {
+  var xhr = null;
+  try { xhr = new XMLHttpRequest(); } catch(e) {
+    try { xhr = new ActiveXObject("Msxml2.XMLHTTP"); } catch(e2) {
+      try { xhr = new ActiveXObject("Microsoft.XMLHTTP"); } catch(e3) { callback(null, e3); return; }
+    }
+  }
+  xhr.timeout = 20000;
+  xhr.onreadystatechange = function() {
+    if (xhr.readyState === 4) {
+      if (xhr.status === 200) {
+        try {
+          var data = JSON.parse(xhr.responseText);
+          callback(data, null);
+        } catch(e) {
+          callback(null, e);
+        }
+      } else {
+        callback(null, new Error('HTTP ' + xhr.status));
+      }
+    }
+  };
+  xhr.open('GET', url, true);
+  // 走代理时不需要额外请求头，代理服务器会注入安卓头
+  // 直连时浏览器禁止修改 User-Agent，无法绕过KPL的PC端封禁
+  if (!PROXY_AVAILABLE) {
+    // 浏览器安全策略禁止设置 User-Agent，以下为无效尝试（仅留作参考）
+    // try { xhr.setRequestHeader('User-Agent', 'Dalvik/2.1.0 ...'); } catch(e) {}
+    try { xhr.setRequestHeader('X-Requested-With', 'com.longhu.stock'); } catch(e) {}
+  }
+  xhr.send();
+}
+
+function fetchSectors(topN, callback) {
+  var url = KPL_BASE + '?Order=1&st=' + (topN||80) + '&a=RealRankingInfo&apiv=w21&Type=1&c=ZhiShuRanking&PhoneOSNew=18&Version=5.13.0.0&IsZZ=0&Token=0&ZSType=7&';
+  httpGet(url, function(data, err) {
+    if (err || !data) {
+      if (!PROXY_AVAILABLE) {
+        showToast('数据加载失败：请先启动代理 (node kpl-proxy.js)');
+      } else {
+        showToast('板块数据加载失败');
+      }
+      callback([]); return;
+    }
+    maxTime = data.Max || '1500';
+    var rows = [];
+    var list = data.list || [];
+    for (var i = 0; i < list.length; i++) {
+      try {
+        var item = list[i];
+        rows.push({
+          code: String(item[0]),
+          name: String(item[1]),
+          strength: safeInt(item[2]),
+          change: safeFloat(item[3]) ? round2(item[3]) : 0,
+          volume: item[5] ? parseFloat(item[5]) : 0,
+          mainNet: item[6] ? parseFloat(item[6]) : 0,
+          volRatio: (item.length > 11 && item[11] && item[11] !== '--') ? parseFloat(item[11]) : 0,
+          // 新版API额外字段（14+元素）
+          riseCount: (item.length > 7 && item[7] && item[7] !== '--') ? safeInt(item[7]) : 0,
+          fallCount: (item.length > 8 && item[8] && item[8] !== '--') ? safeInt(item[8]) : 0,
+          flatCount: (item.length > 9 && item[9] && item[9] !== '--') ? safeInt(item[9]) : 0,
+          limitUp: (item.length > 10 && item[10] && item[10] !== '--') ? safeInt(item[10]) : 0,
+          limitDown: (item.length > 12 && item[12] && item[12] !== '--') ? safeInt(item[12]) : 0,
+          turnover: (item.length > 13 && item[13] && item[13] !== '--') ? parseFloat(item[13]) : 0,
+          ztCount: undefined
+        });
+      } catch(e) {}
+    }
+    callback(rows);
+  });
+}
+
+function fetchStocks(plateId, mt, callback) {
+  var url = KPL_BASE + '?Order=1&a=ZhiShuStockList_W8&st=300&c=ZhiShuRanking&PhoneOSNew=18&Version=5.13.0.0&IsZZ=0&Token=0&RStart=0925&REnd=' + (mt||'1500') + '&old=1&apiv=w36&Type=6&PlateID=' + plateId;
+  httpGet(url, function(data, err) {
+    if (err || !data) { callback([], 0, []); return; }
+    var stocks = [];
+    var ztCount = 0;
+    var dragons = [];
+    var list = data.list || [];
+    for (var i = 0; i < list.length; i++) {
+      try {
+        var item = list[i];
+        var rank = (item.length > 24 && item[24]) ? String(item[24]) : '';
+        var change = safeFloat(item[6]);
+        var sCode = String(item[0]);
+        var sName = String(item[1]);
+        var boardRaw = (item.length > 23 && item[23]) ? String(item[23]) : '';
+        var isZtFlag = isStockZt(change, sCode, sName, rank, boardRaw);
+        if (isZtFlag) ztCount++;
+        var sealRaw = (item.length > 28 && item[28] && item[28] !== '--') ? parseFloat(item[28]) : 0;
+        var stock = {
+          code: sCode,
+          name: sName,
+          price: safeFloat(item[5]),
+          change: change,
+          volume: item[7] ? parseFloat(item[7]) : 0,
+          turnover: (item.length > 25 && item[25] && item[25] !== '--') ? parseFloat(item[25]) : 0,
+          sealAmount: sealRaw,
+          mainBuy: item[11] ? parseFloat(item[11]) : 0,
+          mainSell: item[12] ? parseFloat(item[12]) : 0,
+          mainNet: item[13] ? parseFloat(item[13]) : 0,
+          volRatio: (item.length > 21 && item[21] && item[21] !== '--') ? parseFloat(item[21]) : 0,
+          board: boardRaw,
+          rank: rank,
+          concept: (item.length > 4 && item[4]) ? String(item[4]) : '',
+          isZt: isZtFlag
+        };
+        stocks.push(stock);
+        if (rank && rank !== '破板' && rank.indexOf('龙') >= 0) {
+          dragons.push(stock);
+        }
+      } catch(e) {}
+    }
+    callback(stocks, ztCount, dragons);
+  });
+}
+
+function sortSectors(field) {
+  var ths = document.querySelectorAll('#sectorTable thead th');
+  // 清除所有排序标记
+  for (var i = 0; i < ths.length; i++) {
+    ths[i].classList.remove('sort-desc', 'sort-asc');
+  }
+  if (field === 'idx') {
+    // 点击"排名"：重置排序，恢复原始顺序
+    sectorSort.field = null;
+    sectorSort.desc = true;
+    hideSubPlateWindow();
+    renderSectors();
+    return;
+  }
+  if (sectorSort.field === field) {
+    // 同列切换方向
+    sectorSort.desc = !sectorSort.desc;
+  } else {
+    // 首次点击该列：降序
+    sectorSort.field = field;
+    sectorSort.desc = true;
+  }
+  // 标记当前排序列
+  var colIdx = {'name':1, 'ztCount':2, 'strength':3, 'change':4, 'mainNet':5, 'volRatio':6};
+  var idx = colIdx[field];
+  if (idx !== undefined && ths[idx]) {
+    ths[idx].classList.add(sectorSort.desc ? 'sort-desc' : 'sort-asc');
+  }
+  hideSubPlateWindow();
+  renderSectors();
+}
+
+function renderSectors() {
+  var body = document.getElementById('sectorBody');
+  body.innerHTML = '';
+  var filterText = (document.getElementById('sectorSearchInput') || {}).value || '';
+  var filteredSectors = [];
+  for (var i = 0; i < sectors.length; i++) {
+    if (!filterText || sectors[i].name.indexOf(filterText) >= 0) {
+      filteredSectors.push({ sector: sectors[i], origIdx: i });
+    }
+  }
+  // 排序
+  if (sectorSort.field) {
+    var sf = sectorSort.field;
+    var desc = sectorSort.desc;
+    filteredSectors.sort(function(a, b) {
+      var va = a.sector[sf], vb = b.sector[sf];
+      if (va === undefined || va === null) va = 0;
+      if (vb === undefined || vb === null) vb = 0;
+      if (typeof va === 'string') {
+        return desc ? vb.localeCompare(va, 'zh-CN') : va.localeCompare(vb, 'zh-CN');
+      }
+      return desc ? vb - va : va - vb;
+    });
+  }
+  var countLabel = document.getElementById('sectorCountLabel');
+  if (countLabel) {
+    countLabel.textContent = filteredSectors.length + '/' + sectors.length;
+  }
+  for (var fi = 0; fi < filteredSectors.length; fi++) {
+    var s = filteredSectors[fi].sector;
+    var i = filteredSectors[fi].origIdx;
+    var tr = document.createElement('tr');
+    var cls = '';
+    if (i < 3) cls = 'rank-row-' + (i + 1);
+    if (s.code === currentPlateId) cls += ' selected';
+    tr.className = cls;
+    var rankCls = i < 1 ? 'c-rank1' : i < 2 ? 'c-rank2' : i < 3 ? 'c-rank3' : 'c-gray';
+    var lbColor = s.volRatio > 2 ? 'c-yellow' : 'c-gray';
+    var mainColor = netColor(s.mainNet);
+    var ztDisplay = (typeof s.ztCount === 'number') ? s.ztCount : '-';
+    var html = '<td class="' + rankCls + '" style="text-align:center">' + (i+1) + '</td>';
+    html += '<td style="font-weight:bold;max-width:80px;overflow:hidden;text-overflow:ellipsis">' + s.name + '</td>';
+    html += '<td class="c-red" style="text-align:center;font-weight:bold">' + ztDisplay + '</td>';
+    html += '<td style="text-align:right;color:#e0e0e0">' + s.strength + '</td>';
+    html += '<td class="' + changeColor(s.change) + '" style="text-align:right;font-weight:bold">' + changeText(s.change) + '</td>';
+
+    html += '<td class="' + mainColor + '" style="text-align:right">' + fmtMoney(s.mainNet) + '</td>';
+    html += '<td class="' + lbColor + '" style="text-align:right">' + s.volRatio.toFixed(2) + '</td>';
+    tr.innerHTML = html;
+    tr.setAttribute('data-idx', i);
+    tr.onclick = function() {
+      var idx = parseInt(this.getAttribute('data-idx'));
+      selectSector(idx);
+      var sector = sectors[idx];
+      if (sector) fetchSubPlates(sector.code, sector.name, this);
+    };
+    body.appendChild(tr);
+  }
+}
+
+function filterSectors(text) {
+  hideSubPlateWindow();
+  renderSectors();
+}
+
+function createStockRow(s) {
+  var tr = document.createElement('tr');
+  var dwColor = s.rank ? 'c-red' : 'c-gray';
+  var hsColor = s.turnover > 20 ? 'c-red' : s.turnover > 10 ? 'c-yellow' : 'c-gray';
+  var lbColor = s.volRatio > 2 ? 'c-yellow' : 'c-gray';
+  var boardParsed = parseBoardString(s.board);
+  var bdColor = boardParsed.type !== 'none' ? 'c-yellow' : 'c-gray';
+  var bdDisplay = boardParsed.display || (s.board || '-');
+  var sealColor = s.sealAmount > 0 ? 'c-red' : 'c-gray';
+  var sealText = s.sealAmount > 0 ? fmtMoney(s.sealAmount) : '-';
+  var html = '<td class="c-blue" style="font-family:Consolas">' + s.code + '</td>';
+  html += '<td class="c-white">' + s.name + '</td>';
+  html += '<td class="' + dwColor + '">' + (s.rank || '-') + '</td>';
+  html += '<td>' + s.price.toFixed(2) + '</td>';
+  html += '<td class="' + changeColor(s.change) + '" style="font-weight:bold">' + changeText(s.change) + '</td>';
+  html += '<td class="' + hsColor + '">' + s.turnover.toFixed(2) + '</td>';
+  html += '<td class="' + sealColor + '" style="text-align:right;font-weight:bold">' + sealText + '</td>';
+  var ztMin = ztTimeCache[s.code] || 0;
+  var ztStr = ztMin ? fmtTimeMin(ztMin) : '-';
+  var ztColor = (ztMin && ztMin <= 570) ? 'c-red' : (ztMin && ztMin <= 600) ? 'c-yellow' : 'c-gray';
+  html += '<td class="' + ztColor + '" style="text-align:center;font-family:Consolas">' + ztStr + '</td>';
+  html += '<td class="' + bdColor + '">' + bdDisplay + '</td>';
+  html += '<td class="' + netColor(s.mainNet) + '" style="text-align:right;font-weight:bold">' + fmtMoney(s.mainNet) + '</td>';
+  html += '<td class="c-red" style="text-align:right">' + fmtMoney(s.mainBuy) + '</td>';
+  html += '<td class="c-green" style="text-align:right">' + fmtMoney(s.mainSell) + '</td>';
+  html += '<td class="' + lbColor + '">' + s.volRatio.toFixed(2) + '</td>';
+  html += '<td class="c-gray" style="text-align:right">' + fmtMoney(s.volume) + '</td>';
+  html += '<td class="c-gray" style="max-width:120px;overflow:hidden;text-overflow:ellipsis">' + (s.concept || '-') + '</td>';
+  tr.innerHTML = html;
+  tr.setAttribute('data-code', s.code);
+  tr.setAttribute('data-name', s.name);
+  var sectorInfo = (window._codeSectorMap && window._codeSectorMap[s.code]);
+  if (sectorInfo) tr.setAttribute('data-sector-name', sectorInfo.name);
+  else if (sectors[currentSectorIdx]) tr.setAttribute('data-sector-name', sectors[currentSectorIdx].name);
+  tr.onmouseenter = function() { highlightSameSector(this); };
+  tr.onmouseleave = function() { clearSectorHighlight(); };
+  tr.onclick = function() { jumpToTDX(this.getAttribute('data-code')); };
+  return tr;
+}
+
+function getStockTitleText(sectorName, totalLen, actualShow) {
+  if (actualShow === undefined) actualShow = DISPLAY_STOCK_LIMIT;
+  if (actualShow >= totalLen) {
+    return sectorName + ' · 共' + totalLen + '只';
+  }
+  return sectorName + ' · 共' + totalLen + '只（显示' + actualShow + '只）';
+}
+
+function selectSector(idx) {
+  if (idx >= sectors.length) return;
+  var s = sectors[idx];
+  currentPlateId = s.code;
+  currentSectorIdx = idx;
+  currentSubPlateId = null;
+  currentSubPlateName = '';
+  hideSubPlateWindow();
+  renderSectors();
+  document.getElementById('stockTitle').textContent = s.name + ' (' + s.code + ') - 加载中...';
+  document.getElementById('stockBody').innerHTML = '';
+  fetchStocks(s.code, maxTime, function(stocks, ztCount, dragons) {
+    s.ztCount = ztCount;
+    renderSectors();
+    stocksData = stocks;
+    sortStocks();
+    for (var i = 0; i < stocks.length; i++) {
+      allStocksMap[stocks[i].code] = {change: stocks[i].change, sealAmount: stocks[i].sealAmount, board: stocks[i].board};
+    }
+    updateEarlyZtRealtime();
+    document.getElementById('stockTitle').textContent = getStockTitleText(s.name, stocks.length, getStockShowCount());
+  });
+}
+
+function getStockShowCount() {
+  // 统计涨幅大于9%的股票数量
+  var highChangeCount = 0;
+  for (var i = 0; i < stocksData.length; i++) {
+    if (stocksData[i].change > 9) highChangeCount++;
+  }
+  if (highChangeCount >= DISPLAY_STOCK_LIMIT) {
+    // 涨幅大于9%的超过35只，仅显示这些
+    return highChangeCount;
+  } else {
+    // 涨幅大于9%的不足35只，显示前35只
+    return Math.min(stocksData.length, DISPLAY_STOCK_LIMIT);
+  }
+}
+
+function getStockSortValue(s, field) {
+  if (field === 'ztTime') {
+    return ztTimeCache[s.code] || 9999;
+  }
+  if (field === 'boardLevel') {
+    var parsed = parseBoardString(s.board);
+    return parsed.sortKey || 0;
+  }
+  return s[field];
+}
+
+function sortStocksBy(field) {
+  var ths = document.querySelectorAll('#stockTable thead th');
+  for (var i = 0; i < ths.length; i++) {
+    ths[i].classList.remove('sort-desc', 'sort-asc');
+  }
+  if (field === 'rank') {
+    // 点击"地位"：重置排序，恢复原始顺序
+    stockSort.field = null;
+    stockSort.desc = true;
+    sortStocks();
+    renderStocks();
+    return;
+  }
+  if (stockSort.field === field) {
+    // 同列切换方向
+    stockSort.desc = !stockSort.desc;
+  } else {
+    // 首次点击该列：降序
+    stockSort.field = field;
+    stockSort.desc = true;
+  }
+  // 标记当前排序列
+  var colFields = ['code','name','rank','price','change','turnover','sealAmount','ztTime','boardLevel','mainNet','mainBuy','mainSell','volRatio','volume','concept'];
+  var idx = colFields.indexOf(field);
+  if (idx >= 0 && ths[idx]) {
+    ths[idx].classList.add(stockSort.desc ? 'sort-desc' : 'sort-asc');
+  }
+  renderStocks();
+}
+
+function renderStocks() {
+  var body = document.getElementById('stockBody');
+  body.innerHTML = '';
+  var showCount = getStockShowCount();
+  // 按当前排序设置排序
+  if (stockSort.field) {
+    var sf = stockSort.field;
+    var desc = stockSort.desc;
+    var sorted = stocksData.slice(0);
+    sorted.sort(function(a, b) {
+      var va = getStockSortValue(a, sf);
+      var vb = getStockSortValue(b, sf);
+      if (va === undefined || va === null) va = 0;
+      if (vb === undefined || vb === null) vb = 0;
+      if (typeof va === 'string') {
+        return desc ? vb.localeCompare(va, 'zh-CN') : va.localeCompare(vb, 'zh-CN');
+      }
+      return desc ? vb - va : va - vb;
+    });
+    for (var i = 0; i < showCount && i < sorted.length; i++) {
+      body.appendChild(createStockRow(sorted[i]));
+    }
+  } else {
+    // 无自定义排序，按当前顺序（rank顺序）显示
+    for (var i = 0; i < showCount && i < stocksData.length; i++) {
+      body.appendChild(createStockRow(stocksData[i]));
+    }
+  }
+}
+
+// ==================== 子板块弹窗模块 ====================
+function fetchSubPlates(plateID, plateName, plateRow) {
+  var url = KPL_BASE + '?a=SonPlate_Info&PhoneOSNew=18&Version=5.13.0.0&IsZZ=0&Token=0&c=ZhiShuRanking&apiv=w26&PlateID=' + plateID;
+  httpGet(url, function(data, err) {
+    if (err || !data) {
+      hideSubPlateWindow();
+      return;
+    }
+    var subPlates = data.List || [];
+    if (subPlates && subPlates.length > 0) {
+      var subPlateBody = document.getElementById('sub-plate-body');
+      subPlateBody.innerHTML = '';
+      for (var i = 0; i < subPlates.length; i++) {
+        try {
+          var subPlate = subPlates[i];
+          if (!subPlate || !Array.isArray(subPlate)) continue;
+          var newRow = subPlateBody.insertRow();
+          newRow.dataset.plateId = String(subPlate[0] || '');
+          newRow.innerHTML = '<td>' + String(subPlate[1] || '') + '</td><td style="text-align:right">' + safeInt(subPlate[2]) + '</td>';
+          newRow.onclick = (function(sp) {
+            return function(event) {
+              event.stopPropagation();
+              currentSubPlateId = String(sp[0] || '');
+              currentSubPlateName = String(sp[1] || '');
+              selectSubPlate(currentSubPlateId, currentSubPlateName);
+            };
+          })(subPlate);
+        } catch (e) {}
+      }
+      // 更新表头：点击的板块名称 + "子板块名称"
+      var headerEl = document.getElementById('sub-plate-header');
+      if (headerEl) headerEl.textContent = plateName + '-' + '子板块名称';
+      showSubPlateWindow(plateRow);
+    } else {
+      hideSubPlateWindow();
+    }
+  });
+}
+
+function selectSubPlate(plateID, plateName) {
+  document.getElementById('stockTitle').textContent = plateName + ' (' + plateID + ') - 加载中...';
+  document.getElementById('stockBody').innerHTML = '';
+  fetchStocks(plateID, maxTime, function(stocks, ztCount, dragons) {
+    stocksData = stocks;
+    sortStocks();
+    for (var i = 0; i < stocks.length; i++) {
+      allStocksMap[stocks[i].code] = {change: stocks[i].change, sealAmount: stocks[i].sealAmount, board: stocks[i].board};
+    }
+    updateEarlyZtRealtime();
+    document.getElementById('stockTitle').textContent = getStockTitleText(plateName, stocks.length, getStockShowCount());
+  });
+}
+
+function showSubPlateWindow(plateRow) {
+  var win = document.getElementById('sub-plate-window');
+  if (!win) return;
+  // 定位到点击行附近（使用fixed定位，相对于视口）
+  if (plateRow) {
+    var rect = plateRow.getBoundingClientRect();
+    var top = rect.bottom + 2;
+    var left = rect.right + 4;
+    // 防止右侧越界
+    var viewW = window.innerWidth || document.documentElement.clientWidth;
+    if (left + 260 > viewW) {
+      left = rect.left - 264;
+    }
+    if (left < 0) left = 4;
+    // 防止底部越界
+    var viewH = window.innerHeight || document.documentElement.clientHeight;
+    if (top + 200 > viewH) {
+      top = viewH - 210;
+    }
+    if (top < 0) top = 4;
+    win.style.top = top + 'px';
+    win.style.left = left + 'px';
+  }
+  win.style.display = 'block';
+}
+
+function hideSubPlateWindow() {
+  var win = document.getElementById('sub-plate-window');
+  if (win) win.style.display = 'none';
+  currentSubPlateId = null;
+  currentSubPlateName = '';
+}
+
+// 点击子板块窗口之外关闭
+document.addEventListener('click', function(event) {
+  var subPlateWindow = document.getElementById('sub-plate-window');
+  if (subPlateWindow && subPlateWindow.style.display === 'block') {
+    if (!subPlateWindow.contains(event.target) && !event.target.closest('#sectorTable tbody tr')) {
+      hideSubPlateWindow();
+    }
+  }
+});
+// ==================== 子板块弹窗模块结束 ====================
+
+var RANK_ORDER = {'龙一':0,'龙二':1,'龙三':2,'龙四':3,'龙五':4,'龙六':5,'龙七':6,'龙八':7,'龙九':8,'龙十':9};
+function sortStocks() {
+  stockSort.field = null;
+  stockSort.desc = true;
+  stocksData.sort(function(a, b) {
+    var ra = RANK_ORDER[a.rank] !== undefined ? RANK_ORDER[a.rank] : 99;
+    var rb = RANK_ORDER[b.rank] !== undefined ? RANK_ORDER[b.rank] : 99;
+    return ra - rb;
+  });
+  renderStocks();
+}
+
+function renderDragons() {
+  var body = document.getElementById('dragonBody');
+  body.innerHTML = '';
+  for (var i = 0; i < dragonData.length; i++) {
+    var d = dragonData[i];
+    var tr = document.createElement('tr');
+    var boardParsed = parseBoardString(d.board);
+    var boardDisplay = boardParsed.display || (d.board || '-');
+    var html = '<td style="text-align:center;color:#8890b5">' + (i+1) + '</td>';
+    html += '<td class="c-yellow" style="font-weight:bold">' + d.sectorName + '</td>';
+    html += '<td class="c-blue" style="font-family:Consolas">' + d.code + '</td>';
+    html += '<td class="c-white" style="font-weight:bold">' + d.name + '</td>';
+    html += '<td class="' + changeColor(d.change) + '" style="font-weight:bold">' + changeText(d.change) + '</td>';
+    html += '<td class="c-yellow">' + boardDisplay + '</td>';
+    tr.innerHTML = html;
+    tr.setAttribute('data-code', d.code);
+    tr.setAttribute('data-sector-name', d.sectorName);
+    tr.onmouseenter = function() { highlightSameSector(this); };
+    tr.onmouseleave = function() { clearSectorHighlight(); };
+    tr.onclick = function() { jumpToTDX(this.getAttribute('data-code')); };
+    body.appendChild(tr);
+  }
+}
+
+var _requestQueue = [];
+var _requestRunning = 0;
+var MAX_CONCURRENT = 3;
+function queuedGet(url, callback) {
+  _requestQueue.push({url: url, callback: callback});
+  _processQueue();
+}
+function _processQueue() {
+  while (_requestRunning < MAX_CONCURRENT && _requestQueue.length > 0) {
+    var req = _requestQueue.shift();
+    _requestRunning++;
+    (function(r) {
+      httpGet(r.url, function(data, err) {
+        _requestRunning--;
+        r.callback(data, err);
+        _processQueue();
+      });
+    })(req);
+  }
+}
+
+function loadDragonData() {
+  dragonData = [];
+  boardStocks = [];
+  allStocksMap = {};
+  allStockRanks = {};
+  var pending = sectors.length;
+  if (pending === 0) { renderDragons(); renderBoardView(); return; }
+  for (var i = 0; i < sectors.length; i++) {
+    (function(idx) {
+      var s = sectors[idx];
+      var url = KPL_BASE + '?Order=1&a=ZhiShuStockList_W8&st=300&c=ZhiShuRanking&PhoneOSNew=18&Version=5.13.0.0&IsZZ=0&Token=0&RStart=0925&REnd=' + maxTime + '&old=1&apiv=w36&Type=6&PlateID=' + s.code;
+      queuedGet(url, function(data, err) {
+        if (err || !data) {
+          pending--;
+          if (pending === 0) { renderDragons(); renderSectors(); renderBoardView(); loadEarlyZtData(); }
+          return;
+        }
+        var stocks = [];
+        var ztCount = 0;
+        var dragons = [];
+        var list = data.list || [];
+        for (var fi = 0; fi < list.length; fi++) {
+          try {
+            var item = list[fi];
+            var rank = (item.length > 24 && item[24]) ? String(item[24]) : '';
+            var change = safeFloat(item[6]);
+            var sCode = String(item[0]);
+            var sName = String(item[1]);
+            var boardRaw = (item.length > 23 && item[23]) ? String(item[23]) : '';
+            var isZtFlag = isStockZt(change, sCode, sName, rank, boardRaw);
+            if (isZtFlag) ztCount++;
+            var sealRaw = (item.length > 28 && item[28] && item[28] !== '--') ? parseFloat(item[28]) : 0;
+            var stock = {
+              code: sCode, name: sName, price: safeFloat(item[5]),
+              change: change, volume: item[7] ? parseFloat(item[7]) : 0,
+              turnover: (item.length > 25 && item[25] && item[25] !== '--') ? parseFloat(item[25]) : 0,
+              sealAmount: sealRaw, mainBuy: item[11] ? parseFloat(item[11]) : 0,
+              mainSell: item[12] ? parseFloat(item[12]) : 0, mainNet: item[13] ? parseFloat(item[13]) : 0,
+              volRatio: (item.length > 21 && item[21] && item[21] !== '--') ? parseFloat(item[21]) : 0,
+              board: boardRaw,
+              rank: rank, concept: (item.length > 4 && item[4]) ? String(item[4]) : '',
+              isZt: isZtFlag
+            };
+            stocks.push(stock);
+            allStocksMap[sCode] = {change: change, sealAmount: sealRaw, board: boardRaw};
+            allStockRanks[sCode] = rank;
+            // 记录代码→板块映射，供东方财富数据关联板块（所有成分股都记录）
+            if (!window._codeSectorMap) window._codeSectorMap = {};
+            if (!window._codeSectorMap[sCode]) {
+              window._codeSectorMap[sCode] = { name: s.name, code: s.code };
+            }
+            if (rank && rank !== '破板' && rank.indexOf('龙') >= 0) {
+              dragons.push(stock);
+            }
+          } catch(e) {}
+        }
+        s.ztCount = ztCount;
+        var leader = null;
+        for (var j = 0; j < dragons.length; j++) {
+          if (dragons[j].rank === '龙一') {
+            if (isST(dragons[j].name)) {
+              for (var k = 0; k < dragons.length; k++) {
+                if (dragons[k].rank === '龙二') { leader = dragons[k]; break; }
+              }
+              if (!leader) leader = dragons[j];
+            } else { leader = dragons[j]; }
+            break;
+          }
+        }
+        if (!leader && dragons.length > 0) leader = dragons[0];
+        
+        for (var bi = 0; bi < stocks.length; bi++) {
+          var bst = stocks[bi];
+          if (!bst.isZt) continue;
+          if (!bst.board) continue;
+          var boardStr = String(bst.board).trim();
+          if (boardStr === '' || boardStr === '0') continue;
+          var parsed = parseBoardString(boardStr);
+          if (parsed.type === 'none') continue;
+          // 只有"几天几板"类型从KPL添加，连板数据由东方财富提供
+          if (parsed.type === 'pattern') {
+            boardStocks.push({
+              code: bst.code, name: bst.name, change: bst.change,
+              sealAmount: bst.sealAmount, board: parsed.display || boardStr,
+              boardNum: 0,
+              boardType: 'pattern', boardSortKey: 0,
+              sectorName: s.name, sectorCode: s.code
+            });
+          }
+        }
+        
+        if (leader) {
+          dragonData.push({
+            sectorName: s.name, sectorCode: s.code,
+            code: leader.code, name: leader.name,
+            change: leader.change, board: leader.board
+          });
+        }
+        pending--;
+        if (pending === 0) {
+          dragonData.sort(function(a, b) {
+            var ia = -1, ib = -1;
+            for (var x = 0; x < sectors.length; x++) {
+              if (sectors[x].code === a.sectorCode) ia = x;
+              if (sectors[x].code === b.sectorCode) ib = x;
+            }
+            return ia - ib;
+          });
+          renderDragons();
+          renderSectors();
+          updateEarlyZtRealtime();
+          loadEarlyZtData();
+          // 用东方财富ZTPool修正连板数据后再渲染
+          supplementBoardFromEM();
+        }
+      });
+    })(i);
+  }
+}
+
+// ==================== 东方财富ZTPool连板数据（权威数据源） ====================
+var emBoardCache = null;
+var emLbcjCache = null;
+function supplementBoardFromEM() {
+  // 缓存命中时直接用
+  if (emBoardCache) {
+    applyEMBoardData(emBoardCache, emLbcjCache);
+    return;
+  }
+  var dateStr = getTodayStr();
+  var ztData = null, lbcjData = null;
+  var pending = 2;
+  
+  function checkDone() {
+    pending--;
+    if (pending > 0) return;
+    if (ztData) {
+      emBoardCache = ztData;
+      emLbcjCache = lbcjData;
+      applyEMBoardData(ztData, lbcjData);
+    } else {
+      renderBoardView();
+    }
+  }
+  
+  fetchEM('zt', dateStr, function(data, err) {
+    if (!err && data && data.data && data.data.pool) {
+      ztData = data;
+    }
+    checkDone();
+  });
+  
+  // 连板成绩池：包含"几天几板"的详细信息
+  fetchEM('lbcj', dateStr, function(data, err) {
+    if (!err && data && data.data && data.data.pool) {
+      lbcjData = data;
+    }
+    checkDone();
+  });
+}
+
+function applyEMBoardData(data, lbcjData) {
+  var pool = data.data.pool;
+  
+  // 从现有boardStocks中移除旧数据（全部由EM重建）
+  var kplPatternStocks = [];
+  for (var k = 0; k < boardStocks.length; k++) {
+    if (boardStocks[k].boardType === 'pattern') {
+      // KPL的几天几板数据也排除ST
+      if (!isST(boardStocks[k].name)) {
+        kplPatternStocks.push(boardStocks[k]);
+      }
+    }
+  }
+  
+  // 用东方财富ZTPool重新构建连板和几天几板数据
+  // EM ZTPool包含全市场涨停股，不限KPL的35个板块
+  // lbc=连板次数（连续涨停天数），ccts=从首板算起总天数
+  // lbc>=2 的股票始终进入连板区域
+  // ccts > lbc 的股票额外进入几天几板区域（中间有断板）
+  var consecutiveStocks = [];
+  var emPatternStocks = [];
+  var seenEMCodes = {};
+  for (var i = 0; i < pool.length; i++) {
+    var item = pool[i];
+    var code = String(item.c || '');
+    var name = String(item.n || '');
+    var lbc = parseInt(item.lbc) || 0;
+    var ccts = parseInt(item.ccts) || 0; // 从首板算起的总天数
+    if (!code) continue;
+    // 排除ST股
+    if (isST(name)) continue;
+    if (seenEMCodes[code]) continue; // 去重
+    seenEMCodes[code] = true;
+    
+    // 优先用KPL的板块关联，其次用EM的hybk(行业板块)
+    var sectorInfo = (window._codeSectorMap && window._codeSectorMap[code]) || null;
+    var sectorName = sectorInfo ? sectorInfo.name : (String(item.hybk || ''));
+    var sectorCode = sectorInfo ? sectorInfo.code : '';
+    
+    // lbc>=2 始终进入连板区域
+    if (lbc >= 2) {
+      var bdDisplay = (lbc === 2) ? '二板' : lbc + '板';
+      consecutiveStocks.push({
+        code: code, name: name, change: parseFloat(item.zdp) || 0,
+        sealAmount: parseFloat(item.fund) || 0, board: bdDisplay,
+        boardNum: lbc,
+        boardType: 'consecutive', boardSortKey: lbc,
+        sectorName: sectorName, sectorCode: sectorCode
+      });
+    }
+    // ccts > lbc 表示中间有断板天数，额外进入几天几板区域
+    if (lbc >= 2 && ccts > lbc) {
+      var patDisplay = ccts + '天' + lbc + '板';
+      emPatternStocks.push({
+        code: code, name: name, change: parseFloat(item.zdp) || 0,
+        sealAmount: parseFloat(item.fund) || 0, board: patDisplay,
+        boardNum: lbc,
+        boardType: 'pattern', boardSortKey: lbc * 100 + ccts,
+        sectorName: sectorName, sectorCode: sectorCode
+      });
+    }
+  }
+  
+  // 补充LBCJ池的"几天几板"数据（更权威的断板统计）
+  if (lbcjData && lbcjData.data && lbcjData.data.pool) {
+    var lbcjPool = lbcjData.data.pool;
+    for (var li = 0; li < lbcjPool.length; li++) {
+      var lItem = lbcjPool[li];
+      var lCode = String(lItem.c || '');
+      var lName = String(lItem.n || '');
+      var lLbc = parseInt(lItem.lbc) || 0;
+      var lCcts = parseInt(lItem.ccts) || 0;
+      if (!lCode || isST(lName)) continue;
+      // ccts > lbc 表示断板模式，仅补充ZTPool中没有的
+      if (lLbc >= 2 && lCcts > lLbc && !seenEMCodes[lCode]) {
+        seenEMCodes[lCode] = true;
+        var lSectorInfo = (window._codeSectorMap && window._codeSectorMap[lCode]) || null;
+        var lSectorName = lSectorInfo ? lSectorInfo.name : (String(lItem.hybk || ''));
+        var lSectorCode = lSectorInfo ? lSectorInfo.code : '';
+        var lDisplay = lCcts + '天' + lLbc + '板';
+        emPatternStocks.push({
+          code: lCode, name: lName, change: parseFloat(lItem.zdp) || 0,
+          sealAmount: parseFloat(lItem.fund) || 0, board: lDisplay,
+          boardNum: lLbc,
+          boardType: 'pattern', boardSortKey: lLbc * 100 + lCcts,
+          sectorName: lSectorName, sectorCode: lSectorCode
+        });
+      }
+    }
+  }
+  
+  // EM的几天几板数据去重覆盖KPL数据（EM全市场更完整）
+  var emPatternCodes = {};
+  for (var e = 0; e < emPatternStocks.length; e++) {
+    emPatternCodes[emPatternStocks[e].code] = true;
+  }
+  // KPL的几天几板只保留EM没有的（补充EM未覆盖的）
+  var finalPatternStocks = [];
+  for (var p = 0; p < kplPatternStocks.length; p++) {
+    if (!emPatternCodes[kplPatternStocks[p].code]) {
+      finalPatternStocks.push(kplPatternStocks[p]);
+    }
+  }
+  finalPatternStocks = emPatternStocks.concat(finalPatternStocks);
+  
+  // 合并：连板数据(EM权威) + 几天几板(EM+KPL补充)
+  boardStocks = consecutiveStocks.concat(finalPatternStocks);
+  
+  renderBoardView();
+}
+
+function loadEarlyZtData() {
+  earlyZtData = [];
+  var pending = sectors.length;
+  if (pending === 0) { renderEarlyZt(); return; }
+  for (var i = 0; i < sectors.length; i++) {
+    (function(idx) {
+      var s = sectors[idx];
+      var url = KPL_BASE + '?Order=1&a=ZhiShuStockList_W8&st=300&c=ZhiShuRanking&PhoneOSNew=18&Version=5.13.0.0&IsZZ=0&Token=0&RStart=0925&REnd=0930&old=1&apiv=w36&Type=6&PlateID=' + s.code;
+      queuedGet(url, function(data, err) {
+        if (!err && data && data.list) {
+          for (var j = 0; j < data.list.length; j++) {
+            try {
+              var item = data.list[j];
+              var change = safeFloat(item[6]);
+              var sealRaw = (item.length > 28 && item[28] && item[28] !== '--') ? parseFloat(item[28]) : 0;
+              if (sealRaw > 0) {
+                var stockCode = String(item[0]);
+                var stockName = String(item[1]);
+                if (isST(stockName)) continue;
+                var boardRaw = (item.length > 23 && item[23]) ? String(item[23]) : '';
+                earlyZtData.push({
+                  code: stockCode,
+                  name: stockName,
+                  change: change,
+                  board: boardRaw,
+                  sealAmount: sealRaw,
+                  sectorName: s.name
+                });
+              }
+            } catch(e) {}
+          }
+        }
+        pending--;
+        if (pending === 0) {
+          earlyZtData.sort(function(a, b) {
+            var ia = -1, ib = -1;
+            for (var x = 0; x < sectors.length; x++) {
+              if (sectors[x].name === a.sectorName) ia = x;
+              if (sectors[x].name === b.sectorName) ib = x;
+            }
+            if (ia !== ib) return ia - ib;
+            return b.change - a.change;
+          });
+          var seen = {};
+          var unique = [];
+          for (var k = 0; k < earlyZtData.length; k++) {
+            if (!seen[earlyZtData[k].code]) {
+              seen[earlyZtData[k].code] = true;
+              unique.push(earlyZtData[k]);
+            }
+          }
+          earlyZtData = unique;
+          earlyZtData = earlyZtData.filter(function(s) {
+            return allStockRanks[s.code] !== '破板';
+          });
+          renderEarlyZt();
+        }
+      });
+    })(i);
+  }
+}
+
+function renderEarlyZt() {
+  var body = document.getElementById('earlyZtBody');
+  body.innerHTML = '';
+  document.getElementById('earlyZtCount').textContent = earlyZtData.length;
+  var lastSector = '';
+  var stockNum = 1;
+  for (var i = 0; i < earlyZtData.length; i++) {
+    var d = earlyZtData[i];
+    var tr = document.createElement('tr');
+    if (d.sectorName !== lastSector) {
+      lastSector = d.sectorName;
+      var sectorTr = document.createElement('tr');
+      var sectorIdx = -1;
+      for (var si = 0; si < sectors.length; si++) {
+        if (sectors[si].name === d.sectorName) { sectorIdx = si; break; }
+      }
+      sectorTr.className = 'sector-group-row';
+      sectorTr.innerHTML = '<td colspan="6" class="c-yellow" style="font-weight:bold;padding:3px 6px;cursor:pointer;">' + d.sectorName + '</td>';
+      sectorTr.setAttribute('data-sector-idx', sectorIdx);
+      sectorTr.onclick = function() {
+        var idx = parseInt(this.getAttribute('data-sector-idx'));
+        if (idx >= 0) selectSector(idx);
+      };
+      body.appendChild(sectorTr);
+    }
+    var sealColor = d.sealAmount > 0 ? 'c-red' : 'c-gray';
+    var sealText = d.sealAmount > 0 ? fmtMoney(d.sealAmount) : '-';
+    var boardParsed = parseBoardString(d.board);
+    var boardDisplay = boardParsed.display || (d.board || '-');
+    var html = '<td style="text-align:center;color:#8890b5">' + (stockNum++) + '</td>';
+    html += '<td class="c-blue" style="font-family:Consolas">' + d.code + '</td>';
+    html += '<td class="c-white" style="font-weight:bold">' + d.name + '</td>';
+    html += '<td class="' + changeColor(d.change) + '" style="font-weight:bold">' + changeText(d.change) + '</td>';
+    html += '<td class="' + sealColor + '" style="text-align:right">' + sealText + '</td>';
+    html += '<td class="c-yellow">' + boardDisplay + '</td>';
+    tr.innerHTML = html;
+    tr.setAttribute('data-code', d.code);
+    tr.setAttribute('data-sector-name', d.sectorName);
+    tr.onmouseenter = function() { highlightSameSector(this); };
+    tr.onmouseleave = function() { clearSectorHighlight(); };
+    tr.onclick = function() { jumpToTDX(this.getAttribute('data-code')); };
+    body.appendChild(tr);
+  }
+}
+
+function updateDateLabel() {
+  var now = new Date();
+  var y = now.getFullYear();
+  var m = ('0' + (now.getMonth()+1)).slice(-2);
+  var d = ('0' + now.getDate()).slice(-2);
+  document.getElementById('dateLabel').textContent = y + '-' + m + '-' + d;
+}
+
+function loadData() {
+  updateDateLabel();
+  var todayStr = getTodayStr();
+  ztTimeCacheReady = false;
+  emBoardCache = null;
+  emLbcjCache = null;
+  window._codeSectorMap = {};
+  // 先检测代理，再拉数据
+  checkProxy(function(proxyOk) {
+    // 更新代理状态提示
+    var statusEl = document.getElementById('proxyStatus');
+    if (statusEl) {
+      if (proxyOk) {
+        statusEl.textContent = '代理已连接';
+        statusEl.style.color = '#4caf50';
+        statusEl.title = 'KPL请求通过安卓模拟代理转发，点击查看详情';
+      } else {
+        statusEl.textContent = '直连模式(无数据)';
+        statusEl.style.color = '#ff5252';
+        statusEl.title = '开盘啦封禁PC端，需启动代理: node kpl-proxy.js，点击查看帮助';
+      }
+    }
+    loadZtTimeCache(todayStr, function() {
+      fetchMarketStats();
+      fetchSectors(80, function(newSectors) {
+        if (newSectors.length) {
+          sectors = newSectors;
+          renderSectors();
+          // 显示板块总数徽章
+          var badge = document.getElementById('sectorTotalBadge');
+          if (badge) { badge.textContent = sectors.length + '板块'; badge.style.display = ''; }
+          loadDragonData();
+          if (!currentPlateId && sectors.length) selectSector(0);
+        } else {
+          document.getElementById('dateLabel').textContent = '无数据';
+        }
+        var now = new Date();
+        var hh = ('0' + now.getHours()).slice(-2);
+        var mm = ('0' + now.getMinutes()).slice(-2);
+        var ss = ('0' + now.getSeconds()).slice(-2);
+        document.getElementById('updateTime').textContent = '更新: ' + hh + ':' + mm + ':' + ss;
+      });
+    });
+  });
+}
+
+function isTradingTime() {
+  var now = new Date();
+  var day = now.getDay();
+  if (day === 0 || day === 6) return false;
+  var h = now.getHours();
+  var m = now.getMinutes();
+  var t = h * 60 + m;
+  return (t >= 555 && t <= 690) || (t >= 780 && t <= 900);
+}
+
+var sectorTimer = null, stockTimer = null;
+function startAutoRefresh() {
+  stopAutoRefresh();
+  var sectorInterval = isTradingTime() ? 30000 : 300000;
+  sectorTimer = setInterval(function() { loadData(); }, sectorInterval);
+  var stockInterval = isTradingTime() ? 15000 : 300000;
+  stockTimer = setInterval(function() {
+    if (currentPlateId) {
+      fetchStocks(currentPlateId, maxTime, function(stocks, ztCount) {
+        stocksData = stocks;
+        sortStocks();
+        for (var i = 0; i < stocks.length; i++) {
+          allStocksMap[stocks[i].code] = {change: stocks[i].change, sealAmount: stocks[i].sealAmount, board: stocks[i].board};
+        }
+        updateEarlyZtRealtime();
+        if (sectors[currentSectorIdx]) {
+          sectors[currentSectorIdx].ztCount = ztCount;
+          renderSectors();
+          document.getElementById('stockTitle').textContent = getStockTitleText(sectors[currentSectorIdx].name, stocks.length, getStockShowCount());
+        }
+      });
+    }
+  }, stockInterval);
+}
+function stopAutoRefresh() {
+  if (sectorTimer) { clearInterval(sectorTimer); sectorTimer = null; }
+  if (stockTimer) { clearInterval(stockTimer); stockTimer = null; }
+}
+setInterval(function() { startAutoRefresh(); }, 60000);
+
+function switchTab(tab) {
+  currentLeftTab = tab;
+  var tabSector = document.getElementById('tabSector');
+  var tabBoard = document.getElementById('tabBoard');
+  var sectorView = document.getElementById('sectorView');
+  var boardView = document.getElementById('boardView');
+  var searchBar = document.getElementById('sectorSearchBar');
+  if (tab === 'sector') {
+    tabSector.className = 'tab-btn active';
+    tabBoard.className = 'tab-btn';
+    sectorView.style.display = '';
+    boardView.style.display = 'none';
+    if (searchBar) searchBar.style.display = '';
+  } else {
+    tabSector.className = 'tab-btn';
+    tabBoard.className = 'tab-btn active';
+    sectorView.style.display = 'none';
+    boardView.style.display = '';
+    if (searchBar) searchBar.style.display = 'none';
+  }
+}
+
+var CN_NUM = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十'];
+function getBoardLabel(num) {
+  if (num === 1) return '首板';
+  if (num === 2) return '二板';
+  if (num === 3) return '三板';
+  if (num === 4) return '四板';
+  if (num === 5) return '五板';
+  if (num <= 10) return CN_NUM[num] + '板';
+  return num + '板';
+}
+
+function renderBoardView() {
+  var body = document.getElementById('boardBody');
+  body.innerHTML = '';
+  if (boardStocks.length === 0) {
+    var tr = document.createElement('tr');
+    tr.innerHTML = '<td colspan="4" class="c-gray" style="text-align:center;padding:10px;">暂无连板数据</td>';
+    body.appendChild(tr);
+    return;
+  }
+  
+  var seen = {};
+  for (var k = 0; k < boardStocks.length; k++) {
+    var bs = boardStocks[k];
+    var key = bs.code;
+    if (!seen[key] || seen[key].boardSortKey < bs.boardSortKey || 
+        (seen[key].boardSortKey === bs.boardSortKey && seen[key].change < bs.change)) {
+      seen[key] = bs;
+    }
+  }
+  var unique = [];
+  for (var code in seen) unique.push(seen[code]);
+  
+  var consecutiveList = [], patternList = [];
+  for (var p = 0; p < unique.length; p++) {
+    if (unique[p].boardType === 'pattern') patternList.push(unique[p]);
+    else consecutiveList.push(unique[p]);
+  }
+  
+  consecutiveList = consecutiveList.filter(function(item) { return item.boardNum !== 1; });
+  
+  consecutiveList.sort(function(a, b) {
+    if (b.boardNum !== a.boardNum) return b.boardNum - a.boardNum;
+    return b.change - a.change;
+  });
+  patternList.sort(function(a, b) {
+    // 几天几板：先按连板次数降序，再按涨幅降序
+    if (b.boardNum !== a.boardNum) return b.boardNum - a.boardNum;
+    return b.change - a.change;
+  });
+  
+  var groupCount = {};
+  for (var g = 0; g < consecutiveList.length; g++) {
+    var bn = consecutiveList[g].boardNum;
+    groupCount[bn] = (groupCount[bn] || 0) + 1;
+  }
+  
+  var lastBoard = 0;
+  for (var i = 0; i < consecutiveList.length; i++) {
+    var d = consecutiveList[i];
+    if (d.boardNum !== lastBoard) {
+      lastBoard = d.boardNum;
+      var groupTr = document.createElement('tr');
+      groupTr.className = 'board-group-row';
+      var boardLabel = getBoardLabel(d.boardNum);
+      var cnt = groupCount[d.boardNum] || 0;
+      groupTr.innerHTML = '<td colspan="4" class="c-red" style="font-weight:bold;padding:4px 6px;font-size:1.05em;">' + boardLabel + '（' + cnt + '只）</td>';
+      body.appendChild(groupTr);
+    }
+    var tr = document.createElement('tr');
+    var html = '<td class="c-blue" style="font-family:Consolas">' + d.code + '</td>';
+    html += '<td class="c-white" style="font-weight:bold">' + d.name + '</td>';
+    html += '<td class="c-yellow" style="max-width:60px;overflow:hidden;text-overflow:ellipsis">' + d.sectorName + '</td>';
+    html += '<td class="' + changeColor(d.change) + '" style="font-weight:bold">' + changeText(d.change) + '</td>';
+    tr.innerHTML = html;
+    tr.setAttribute('data-code', d.code);
+    tr.setAttribute('data-sector-name', d.sectorName);
+    tr.onmouseenter = function() { highlightSameSector(this); };
+    tr.onmouseleave = function() { clearSectorHighlight(); };
+    tr.onclick = function() { jumpToTDX(this.getAttribute('data-code')); };
+    body.appendChild(tr);
+  }
+  
+  if (patternList.length > 0) {
+    var patGroupTr = document.createElement('tr');
+    patGroupTr.className = 'board-group-row';
+    patGroupTr.innerHTML = '<td colspan="4" class="c-red" style="font-weight:bold;padding:4px 6px;font-size:1.05em;">几天几板（' + patternList.length + '只）</td>';
+    body.appendChild(patGroupTr);
+    for (var j = 0; j < patternList.length; j++) {
+      var pd = patternList[j];
+      var ptr = document.createElement('tr');
+      var phtml = '<td class="c-blue" style="font-family:Consolas">' + pd.code + '</td>';
+      phtml += '<td class="c-white" style="font-weight:bold">' + pd.name + '</td>';
+      // 几天几板：显示"板块名(N天M板)"格式，板块名为空则只显示板数
+      var patLabel = pd.board || '';
+      if (pd.sectorName) {
+        patLabel = pd.sectorName + (patLabel ? '(' + patLabel + ')' : '');
+      }
+      phtml += '<td class="c-yellow" style="max-width:80px;overflow:hidden;text-overflow:ellipsis" title="' + (pd.sectorName || '') + ' ' + (pd.board || '') + '">' + patLabel + '</td>';
+      phtml += '<td class="' + changeColor(pd.change) + '" style="font-weight:bold">' + changeText(pd.change) + '</td>';
+      ptr.innerHTML = phtml;
+      ptr.setAttribute('data-code', pd.code);
+      ptr.setAttribute('data-sector-name', pd.sectorName);
+      ptr.onmouseenter = function() { highlightSameSector(this); };
+      ptr.onmouseleave = function() { clearSectorHighlight(); };
+      ptr.onclick = function() { jumpToTDX(this.getAttribute('data-code')); };
+      body.appendChild(ptr);
+    }
+  }
+}
+
+// ==================== 右侧面板拖动分隔条 ====================
+var RESIZE_STORAGE_KEY = 'kpl_rightPanelSplit';
+var _resizeDragging = false;
+var _resizeStartY = 0;
+var _resizeStartDragonH = 0;
+
+function initResizeHandle() {
+  var handle = document.getElementById('resizeHandle');
+  var dragonEl = document.getElementById('dragonContainer');
+  var wrapEl = document.getElementById('rightPanelWrap');
+  if (!handle || !dragonEl || !wrapEl) return;
+
+  // 设置默认分隔位置：龙头集锦占2/3，9:30前涨停占1/3
+  var savedRatio = null;
+  try { savedRatio = localStorage.getItem(RESIZE_STORAGE_KEY); } catch(e) {}
+  
+  function applySplit(ratio) {
+    var wrapH = wrapEl.clientHeight;
+    var handleH = 6; // resize-handle的高度
+    var availH = wrapH - handleH;
+    var dragonH = Math.round(availH * ratio);
+    if (dragonH < 60) dragonH = 60;
+    if (dragonH > availH - 60) dragonH = availH - 60;
+    dragonEl.style.height = dragonH + 'px';
+  }
+
+  // 初始设置分隔比例
+  var defaultRatio = savedRatio ? parseFloat(savedRatio) : 0.67;
+  if (isNaN(defaultRatio) || defaultRatio < 0.1 || defaultRatio > 0.95) defaultRatio = 0.67;
+  
+  // 延迟设置，确保布局已完成
+  setTimeout(function() { applySplit(defaultRatio); }, 50);
+  window.addEventListener('resize', function() {
+    var r2 = null;
+    try { r2 = localStorage.getItem(RESIZE_STORAGE_KEY); } catch(e) {}
+    var r = r2 ? parseFloat(r2) : 0.67;
+    if (isNaN(r)) r = 0.67;
+    applySplit(r);
+  });
+
+  // 鼠标拖动
+  handle.addEventListener('mousedown', function(e) {
+    e.preventDefault();
+    _resizeDragging = true;
+    _resizeStartY = e.clientY;
+    _resizeStartDragonH = dragonEl.offsetHeight;
+    document.body.style.cursor = 'ns-resize';
+    document.body.style.userSelect = 'none';
+  });
+
+  document.addEventListener('mousemove', function(e) {
+    if (!_resizeDragging) return;
+    e.preventDefault();
+    var dy = e.clientY - _resizeStartY;
+    var newH = _resizeStartDragonH + dy;
+    var wrapH = wrapEl.clientHeight;
+    var handleH = 6;
+    var availH = wrapH - handleH;
+    if (newH < 60) newH = 60;
+    if (newH > availH - 60) newH = availH - 60;
+    dragonEl.style.height = newH + 'px';
+    // 实时计算并保存比例
+    var ratio = newH / availH;
+    try { localStorage.setItem(RESIZE_STORAGE_KEY, ratio.toFixed(4)); } catch(e) {}
+  });
+
+  document.addEventListener('mouseup', function() {
+    if (!_resizeDragging) return;
+    _resizeDragging = false;
+    document.body.style.cursor = '';
+    document.body.style.userSelect = '';
+  });
+
+  // 触摸拖动（移动端支持）
+  handle.addEventListener('touchstart', function(e) {
+    if (e.touches.length !== 1) return;
+    e.preventDefault();
+    _resizeDragging = true;
+    _resizeStartY = e.touches[0].clientY;
+    _resizeStartDragonH = dragonEl.offsetHeight;
+  }, {passive: false});
+
+  document.addEventListener('touchmove', function(e) {
+    if (!_resizeDragging) return;
+    e.preventDefault();
+    var dy = e.touches[0].clientY - _resizeStartY;
+    var newH = _resizeStartDragonH + dy;
+    var wrapH = wrapEl.clientHeight;
+    var handleH = 6;
+    var availH = wrapH - handleH;
+    if (newH < 60) newH = 60;
+    if (newH > availH - 60) newH = availH - 60;
+    dragonEl.style.height = newH + 'px';
+    var ratio = newH / availH;
+    try { localStorage.setItem(RESIZE_STORAGE_KEY, ratio.toFixed(4)); } catch(e) {}
+  }, {passive: false});
+
+  document.addEventListener('touchend', function() {
+    _resizeDragging = false;
+  });
+}
+// ==================== 拖动分隔条结束 ====================
+
+function init() {
+  document.getElementById('dateLabel').textContent = '正在加载...';
+  initResizeHandle();
+  loadFontScale();
+  loadRightPanelState();
+  loadData();
+  startAutoRefresh();
+}
+function applyFontScale(percent) {
+  try { localStorage.setItem('kpl_fontScale', percent); } catch(e) {}
+  adjustFontSize();
+}
+function loadFontScale() {
+  try {
+    var saved = localStorage.getItem('kpl_fontScale');
+    if (saved) {
+      var sel = document.getElementById('fontScaleSelect');
+      if (sel) { sel.value = saved; }
+      applyFontScale(parseInt(saved));
+    }
+  } catch(e) {}
+}
+var RIGHT_VISIBLE_KEY = 'kpl_rightVisible';
+function toggleRightPanel() {
+  var dragonEl = document.getElementById('dragonContainer');
+  var handleEl = document.getElementById('resizeHandle');
+  var earlyEl = document.getElementById('earlyZtContainer');
+  var rightPanel = document.querySelector('.right-panel');
+  var btn = document.getElementById('toggleRightBtn');
+  var isHidden = btn.classList.contains('hidden');
+  if (isHidden) {
+    // 显示
+    dragonEl.style.display = '';
+    handleEl.style.display = '';
+    earlyEl.style.display = '';
+    rightPanel.style.display = '';
+    btn.textContent = '右栏隐藏';
+    btn.classList.remove('hidden');
+    try { localStorage.setItem(RIGHT_VISIBLE_KEY, '1'); } catch(e) {}
+    // 延迟触发重排，确保flex布局重新计算高度
+    setTimeout(function() {
+      window.dispatchEvent(new Event('resize'));
+    }, 50);
+  } else {
+    // 隐藏（整个右侧栏，中间栏自动扩展）
+    rightPanel.style.display = 'none';
+    btn.textContent = '右栏显示';
+    btn.classList.add('hidden');
+    try { localStorage.setItem(RIGHT_VISIBLE_KEY, '0'); } catch(e) {}
+  }
+}
+function loadRightPanelState() {
+  try {
+    var saved = localStorage.getItem(RIGHT_VISIBLE_KEY);
+    if (saved === '0') {
+      toggleRightPanel();
+    }
+  } catch(e) {}
+}
+function adjustFontSize() {
+  var w = window.innerWidth || document.documentElement.clientWidth || document.body.clientWidth || 1024;
+  var base = 12;
+  var fs = Math.round(base * w / 1024);
+  if (fs < 9) fs = 9;
+  if (fs > 16) fs = 16;
+  var sel = document.getElementById('fontScaleSelect');
+  var pct = sel ? parseInt(sel.value) : 100;
+  document.documentElement.style.fontSize = (fs * pct / 100) + 'px';
+}
+// ==================== 同板块高亮模块 ====================
+function highlightSameSector(tr) {
+  var sectorName = tr.getAttribute('data-sector-name');
+  if (!sectorName) return;
+  // 高亮连板视图中同板块的行
+  var boardBody = document.getElementById('boardBody');
+  if (boardBody) {
+    var boardRows = boardBody.querySelectorAll('tr[data-sector-name]');
+    for (var i = 0; i < boardRows.length; i++) {
+      if (boardRows[i].getAttribute('data-sector-name') === sectorName) {
+        boardRows[i].classList.add('board-sector-highlight');
+      }
+    }
+  }
+  // 高亮龙头集锦中同板块的行
+  var dragonBody = document.getElementById('dragonBody');
+  if (dragonBody) {
+    var dragonRows = dragonBody.querySelectorAll('tr[data-sector-name]');
+    for (var j = 0; j < dragonRows.length; j++) {
+      if (dragonRows[j].getAttribute('data-sector-name') === sectorName) {
+        dragonRows[j].classList.add('dragon-sector-highlight');
+      }
+    }
+  }
+  // 高亮9:30前涨停中同板块的行
+  var earlyBody = document.getElementById('earlyZtBody');
+  if (earlyBody) {
+    var earlyRows = earlyBody.querySelectorAll('tr[data-sector-name]');
+    for (var k = 0; k < earlyRows.length; k++) {
+      if (earlyRows[k].getAttribute('data-sector-name') === sectorName) {
+        earlyRows[k].classList.add('stock-sector-highlight');
+      }
+    }
+  }
+
+}
+
+function clearSectorHighlight() {
+  var highlighted = document.querySelectorAll('.board-sector-highlight, .dragon-sector-highlight, .stock-sector-highlight');
+  for (var i = 0; i < highlighted.length; i++) {
+    highlighted[i].classList.remove('board-sector-highlight');
+    highlighted[i].classList.remove('dragon-sector-highlight');
+    highlighted[i].classList.remove('stock-sector-highlight');
+  }
+}
+// ==================== 同板块高亮模块结束 ====================
+
+adjustFontSize();
+window.onresize = function() { adjustFontSize(); };
+init();
+</script>
+</body>
+</html>

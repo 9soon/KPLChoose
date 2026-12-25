@@ -1,0 +1,10 @@
+下载压缩包，解压到通达信主目录！
+
+先双击打开node-v24.16.0-x64.msi 安装node.js  安装成功后在运行【KPL一键启动.bat】软件
+
+记住：每次使用前要先双击打开【KPL一键启动.bat】软件（盘中必须持续运行不能关闭），再打开：kpl1.7_0707.html（独立浏览器查看）或者 附加通达信通用浏览器即可联动！
+
+向日葵远程软件官方下载地址：https://sunlogin.oray.com/download?ici=sunlogin_navigation   下载个人免费版即可！
+
+
+还不懂操作的可以加我微信获取远程协助！！微信号：chbkjcom
